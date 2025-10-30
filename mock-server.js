@@ -15,6 +15,11 @@ const wss = new WebSocketServer({ server });
 app.use(cors());
 app.use(express.json());
 
+// Health check
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 // Mock data
 const severities = ["critical", "high", "medium", "low"];
 const statuses = ["open", "investigating", "resolved"];
@@ -169,6 +174,25 @@ app.patch("/api/incidents/:id", (req, res) => {
     };
 
     // Broadcast to all WebSocket clients
+    broadcastIncident("incident.updated", incidents[index]);
+
+    res.json(incidents[index]);
+  } else {
+    res.status(404).json({ error: "Incident not found" });
+  }
+});
+
+// Mark incident as resolved
+app.patch("/api/incidents/:id/resolve", (req, res) => {
+  const index = incidents.findIndex((i) => i.id === req.params.id);
+  if (index !== -1) {
+    incidents[index] = {
+      ...incidents[index],
+      status: "resolved",
+      resolvedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
     broadcastIncident("incident.updated", incidents[index]);
 
     res.json(incidents[index]);
